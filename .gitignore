@@ -1,0 +1,22 @@
+# Dependencies
+/node_modules/
+
+# Production build and Vite cache
+/dist/
+/.vite/
+
+# Local environment files; keep the example template shareable
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs and test coverage
+*.log
+/coverage/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
