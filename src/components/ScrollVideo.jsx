@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 
-const MAX_CACHED_FRAMES = 10
-const MAX_CONCURRENT_LOADS = 3
+const MAX_CONCURRENT_LOADS = 12
+const SCROLL_EASING = 0.25
 
 function frameSource(folder, index, prefix, extension) {
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '')
   const frameNumber = String(index + 1).padStart(4, '0')
   return `/${cleanFolder}/${prefix}${frameNumber}.${extension}`
+}
+
+function buildLoadOrder(totalFrames) {
+  const order = new Set()
+  for (const step of [8, 4, 2, 1]) {
+    for (let index = 0; index < totalFrames; index += step) order.add(index)
+    order.add(totalFrames - 1)
+  }
+  return [...order]
 }
 
 export default function ScrollVideo({
@@ -57,28 +66,31 @@ export default function ScrollVideo({
     }
 
     let active = true
-    let scrollAnimationFrame = 0
-    let drawAnimationFrame = 0
+    let animationFrame = 0
     let targetFrame = 0
-    let scrollDirection = 1
+    let currentFrame = 0
     let lastDrawnFrame = -1
     let activeLoads = 0
-    const cache = new Map()
-    const loading = new Map()
-    const queue = new Set()
+    let loadingStarted = false
+    let nearbyObserver
     let resizeObserver
+    const frames = new Array(totalFrames).fill(null)
+    const loading = new Set()
+    // Every 8th frame loads first, then the gaps are filled in, so the whole
+    // scroll range can move early even on a slow connection.
+    const pending = buildLoadOrder(prefersReducedMotion ? 1 : totalFrames)
 
-    function getCachedFrame(index) {
-      const image = cache.get(index)
-      if (!image) return null
-      cache.delete(index)
-      cache.set(index, image)
-      return image
+    function findNearestLoadedFrame(index) {
+      for (let offset = 0; offset < totalFrames; offset += 1) {
+        if (frames[index - offset]) return index - offset
+        if (frames[index + offset]) return index + offset
+      }
+      return -1
     }
 
     function drawFrame(index) {
-      const image = getCachedFrame(index)
-      if (!active || !image || !canvas.width || !canvas.height || index === lastDrawnFrame) return
+      const image = frames[index]
+      if (!image || !canvas.width || !canvas.height || index === lastDrawnFrame) return
 
       context.fillStyle = background
       context.fillRect(0, 0, canvas.width, canvas.height)
@@ -92,122 +104,73 @@ export default function ScrollVideo({
       lastDrawnFrame = index
     }
 
-    function scheduleDraw() {
-      if (drawAnimationFrame) return
-      drawAnimationFrame = window.requestAnimationFrame(() => {
-        drawAnimationFrame = 0
-        drawFrame(targetFrame)
-      })
+    // Ease towards the scroll position, so a mouse wheel step plays the frames
+    // in between instead of jumping over them.
+    function render() {
+      animationFrame = 0
+      if (!active) return
+
+      const distance = targetFrame - currentFrame
+      currentFrame = Math.abs(distance) < 0.5 ? targetFrame : currentFrame + distance * SCROLL_EASING
+      drawFrame(findNearestLoadedFrame(Math.round(currentFrame)))
+      if (currentFrame !== targetFrame) scheduleRender()
     }
 
-    function trimCache() {
-      while (cache.size > MAX_CACHED_FRAMES) {
-        const oldestFrame = [...cache.keys()].find((index) => index !== targetFrame)
-        if (oldestFrame === undefined) break
-        cache.delete(oldestFrame)
-      }
+    function scheduleRender() {
+      if (!animationFrame) animationFrame = window.requestAnimationFrame(render)
     }
 
-    function pumpLoads() {
-      while (active && activeLoads < MAX_CONCURRENT_LOADS && queue.size > 0) {
-        const nextFrame = [...queue]
-          .filter((index) => !cache.has(index) && !loading.has(index))
-          .sort((a, b) => Math.abs(a - targetFrame) - Math.abs(b - targetFrame))[0]
-
-        if (nextFrame === undefined) {
-          queue.clear()
-          return
-        }
-
-        queue.delete(nextFrame)
+    function loadFrames() {
+      while (active && activeLoads < MAX_CONCURRENT_LOADS && pending.length > 0) {
+        const index = pending.shift()
         const image = new Image()
         image.decoding = 'async'
-        loading.set(nextFrame, image)
+        loading.add(image)
         activeLoads += 1
 
         image.onload = () => {
-          loading.delete(nextFrame)
+          loading.delete(image)
           activeLoads -= 1
           if (!active) return
-
-          cache.set(nextFrame, image)
-          trimCache()
-          if (nextFrame === 0) setStatus('ready')
-          if (nextFrame === targetFrame) {
-            setErrorMessage('')
-            scheduleDraw()
-          }
-          pumpLoads()
+          frames[index] = image
+          setStatus('ready')
+          scheduleRender()
+          loadFrames()
         }
 
         image.onerror = () => {
-          loading.delete(nextFrame)
+          loading.delete(image)
           activeLoads -= 1
           if (!active) return
-          if (nextFrame === targetFrame || (nextFrame === 0 && !cache.has(0))) {
-            const failedPath = frameSource(folder, nextFrame, framePrefix, extension)
+          // One missing frame is covered by its neighbour. Report it only when nothing loaded.
+          if (activeLoads === 0 && pending.length === 0 && findNearestLoadedFrame(0) === -1) {
+            const failedPath = frameSource(folder, index, framePrefix, extension)
             setErrorMessage(`Could not load ${failedPath}. Restore the frame assets and run npm run frames.`)
-            if (nextFrame === 0 && !cache.has(0)) setStatus('error')
+            setStatus('error')
           }
-          pumpLoads()
+          loadFrames()
         }
 
-        image.src = frameSource(folder, nextFrame, framePrefix, extension)
+        image.src = frameSource(folder, index, framePrefix, extension)
       }
     }
 
-    function requestNearbyFrames(index, direction) {
-      targetFrame = index
-      if (cache.has(index)) scheduleDraw()
-
-      for (const queuedFrame of queue) {
-        if (Math.abs(queuedFrame - index) > 4) queue.delete(queuedFrame)
-      }
-
-      const candidates = [
-        index,
-        index + direction,
-        index - direction,
-        index + direction * 2,
-        index - direction * 2,
-        index + direction * 3,
-      ]
-      candidates.forEach((frame) => {
-        if (frame >= 0 && frame < totalFrames && !cache.has(frame) && !loading.has(frame)) {
-          queue.add(frame)
-        }
-      })
-      pumpLoads()
+    function startLoading() {
+      if (loadingStarted) return
+      loadingStarted = true
+      nearbyObserver?.disconnect()
+      loadFrames()
     }
 
     function updateScrollProgress() {
-      if (!active) return
-      if (prefersReducedMotion) {
-        requestNearbyFrames(0, 1)
-        return
-      }
+      if (!active || prefersReducedMotion) return
 
-      const rect = section.getBoundingClientRect()
       const scrollDistance = Math.max(0, section.offsetHeight - window.innerHeight)
       const progress = scrollDistance > 0
-        ? Math.min(1, Math.max(0, -rect.top / scrollDistance))
+        ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollDistance))
         : 0
-      const nextFrame = Math.min(totalFrames - 1, Math.floor(progress * (totalFrames - 1)))
-
-      if (nextFrame !== targetFrame) {
-        scrollDirection = Math.sign(nextFrame - targetFrame) || scrollDirection
-        requestNearbyFrames(nextFrame, scrollDirection)
-      } else if (!cache.has(nextFrame) && !loading.has(nextFrame)) {
-        requestNearbyFrames(nextFrame, scrollDirection)
-      }
-    }
-
-    function scheduleScrollUpdate() {
-      if (scrollAnimationFrame) return
-      scrollAnimationFrame = window.requestAnimationFrame(() => {
-        scrollAnimationFrame = 0
-        updateScrollProgress()
-      })
+      targetFrame = Math.round(progress * (totalFrames - 1))
+      scheduleRender()
     }
 
     function resizeCanvas() {
@@ -219,13 +182,12 @@ export default function ScrollVideo({
       canvas.width = width
       canvas.height = height
       lastDrawnFrame = -1
-      scheduleDraw()
+      scheduleRender()
     }
 
     resizeCanvas()
-    requestNearbyFrames(0, 1)
     updateScrollProgress()
-    window.addEventListener('scroll', scheduleScrollUpdate, { passive: true })
+    window.addEventListener('scroll', updateScrollProgress, { passive: true })
     window.addEventListener('resize', resizeCanvas, { passive: true })
 
     if ('ResizeObserver' in window) {
@@ -233,21 +195,29 @@ export default function ScrollVideo({
       resizeObserver.observe(canvas)
     }
 
+    // Start loading about three screens before the section comes into view.
+    if ('IntersectionObserver' in window) {
+      nearbyObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) startLoading()
+      }, { rootMargin: '300% 0px' })
+      nearbyObserver.observe(section)
+    } else {
+      startLoading()
+    }
+
     return () => {
       active = false
-      window.removeEventListener('scroll', scheduleScrollUpdate)
+      window.removeEventListener('scroll', updateScrollProgress)
       window.removeEventListener('resize', resizeCanvas)
       resizeObserver?.disconnect()
-      if (scrollAnimationFrame) window.cancelAnimationFrame(scrollAnimationFrame)
-      if (drawAnimationFrame) window.cancelAnimationFrame(drawAnimationFrame)
+      nearbyObserver?.disconnect()
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
       loading.forEach((image) => {
         image.onload = null
         image.onerror = null
         image.src = ''
       })
       loading.clear()
-      cache.clear()
-      queue.clear()
     }
   }, [background, extension, fit, folder, framePrefix, prefersReducedMotion, totalFrames])
 
