@@ -25,6 +25,7 @@ export default function ScrollVideo({
   className = '',
   scrollDuration = 2.2,
   fit = 'contain',
+  focusX = 0.5, // horizontal part of the frame to keep in view when 'cover' crops it
   background = '#171a18',
   ariaLabel = 'Scroll-controlled fragrance film',
   framePrefix = 'frame_',
@@ -100,7 +101,7 @@ export default function ScrollVideo({
       const scale = fit === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY)
       const width = image.naturalWidth * scale
       const height = image.naturalHeight * scale
-      context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height)
+      context.drawImage(image, (canvas.width - width) * focusX, (canvas.height - height) / 2, width, height)
       lastDrawnFrame = index
     }
 
@@ -219,7 +220,7 @@ export default function ScrollVideo({
       })
       loading.clear()
     }
-  }, [background, extension, fit, folder, framePrefix, prefersReducedMotion, totalFrames])
+  }, [background, extension, fit, focusX, folder, framePrefix, prefersReducedMotion, totalFrames])
 
   const sectionHeight = prefersReducedMotion ? '100vh' : `${Math.max(1.05, scrollDuration) * 100}vh`
 

@@ -1,18 +1,21 @@
+// Footage: Pexels (free licence). Videos 7034150, 33233537 and 8447510.
 export const videoSequences = [
   {
-    id: 'video-1',
-    folder: 'frames/video-1',
-    totalFrames: 168,
+    id: 'hero',
+    folder: 'frames/hero',
+    totalFrames: 96,
     scrollDuration: 2.15,
-    background: '#211a14',
-    ariaLabel: 'First fragrance campaign film',
+    background: '#17120d',
+    focusX: 0.52,
+    ariaLabel: 'Perfume sprayed from a glass bottle against a dark background',
   },
   {
-    id: 'video-2',
-    folder: 'frames/video-2',
-    totalFrames: 192,
+    id: 'atelier',
+    folder: 'frames/atelier',
+    totalFrames: 96,
     scrollDuration: 2.4,
-    background: '#08090b',
-    ariaLabel: 'Second fragrance campaign film',
+    background: '#14211b',
+    focusX: 0.25,
+    ariaLabel: 'A perfumer filling small glass bottles with a dropper',
   },
 ]

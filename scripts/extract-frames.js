@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const videosDirectory = path.join(projectRoot, 'public', 'videos')
 const framesDirectory = path.join(projectRoot, 'public', 'frames')
-const videos = ['video-1.mp4', 'video-2.mp4']
+const videos = ['hero.mp4', 'atelier.mp4']
+const framesPerVideo = 96 // keep in sync with totalFrames in src/data/videoSequences.js
 
 const ffmpegCheck = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' })
 if (ffmpegCheck.error?.code === 'ENOENT') {
@@ -21,9 +22,9 @@ if (ffmpegCheck.status !== 0) {
   process.exit(ffmpegCheck.status || 1)
 }
 
-for (const [index, filename] of videos.entries()) {
+for (const filename of videos) {
   const videoPath = path.join(videosDirectory, filename)
-  const outputDirectory = path.join(framesDirectory, `video-${index + 1}`)
+  const outputDirectory = path.join(framesDirectory, path.parse(filename).name)
 
   if (!existsSync(videoPath) || !statSync(videoPath).isFile()) {
     console.error(`Missing source video: ${path.relative(projectRoot, videoPath)}`)
@@ -37,17 +38,24 @@ for (const [index, filename] of videos.entries()) {
     .forEach((name) => unlinkSync(path.join(outputDirectory, name)))
 
   const outputPattern = path.join(outputDirectory, 'frame_%04d.webp')
-  console.log(`Extracting ${filename} at 24 fps to WebP...`)
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', videoPath], { encoding: 'utf8' })
+  const duration = Number.parseFloat(probe.stdout)
+  if (!(duration > 0)) {
+    console.error(`Could not read the length of ${filename}.`)
+    process.exit(1)
+  }
+  console.log(`Extracting ${framesPerVideo} frames from ${filename} to WebP...`)
 
   const result = spawnSync('ffmpeg', [
     '-hide_banner',
     '-loglevel', 'error',
     '-y',
     '-i', videoPath,
-    '-vf', 'fps=24',
+    '-vf', `fps=${framesPerVideo / duration}`,
+    '-frames:v', String(framesPerVideo),
     '-start_number', '1',
     '-c:v', 'libwebp',
-    '-q:v', '82',
+    '-q:v', '66',
     '-compression_level', '6',
     outputPattern,
   ], { stdio: 'inherit' })

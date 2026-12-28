@@ -119,7 +119,7 @@ h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; le
 
 .story-panel { display: grid; grid-template-columns: 1fr 1fr; min-height: 570px; background: var(--forest); color: white; }
 .story-image { position: relative; min-height: 570px; }
-.story-caption { position: absolute; left: 8%; bottom: 27px; color: white; font-size: 11px; }
+.story-caption { position: absolute; left: 8%; bottom: 27px; color: white; font-size: 11px; text-shadow: 0 1px 6px rgba(0,0,0,.65); }
 .story-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 80px 14%; }
 .story-copy .eyebrow { color: #c7b17c; }
 .story-copy h2 { margin: 0 0 22px; font-size: clamp(40px, 4.3vw, 58px); line-height: 1.02; }
@@ -586,4 +586,15 @@ h1, h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; le
   }
   .story-video-content .story-image { min-height: 0; }
   .story-video-content .story-copy { min-height: 0; padding: 57px 8% 65px; }
+}
+/* On phones the film gets its own area instead of sitting behind the text. */
+@media (max-width: 700px) {
+  .hero-scroll-stage .scroll-video-canvas { inset: auto 0 0; height: 38%; }
+  .hero-video-content.hero { grid-template-rows: 62% 38%; }
+  .hero-video-content .hero-copy { border-right: 0; background: var(--ivory); }
+  .story-scroll-stage .scroll-video-canvas { inset: 0 0 auto; height: 40%; }
+  .story-video-content .story-copy { border-left: 0; background: #14211b; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .hero-scroll { left: auto; right: 24px; bottom: 60px; }
 }

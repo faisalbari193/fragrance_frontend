@@ -135,8 +135,8 @@ sudo apt install ffmpeg
 Source videos:
 
 ```text
-public/videos/video-1.mp4
-public/videos/video-2.mp4
+public/videos/hero.mp4
+public/videos/atelier.mp4
 ```
 
 Frames generate করতে:
@@ -145,11 +145,11 @@ Frames generate করতে:
 npm run frames
 ```
 
-Script video-গুলো থেকে 24 fps WebP frame generate করে এবং নিচের folders-এ সেভ করে:
+Script প্রতিটি video থেকে 96টি WebP frame generate করে এবং নিচের folders-এ সেভ করে:
 
 ```text
-public/frames/video-1/
-public/frames/video-2/
+public/frames/hero/
+public/frames/atelier/
 ```
 
 Browser missing frame assets-এর জন্য status এবং error message দেখাতে পারে।

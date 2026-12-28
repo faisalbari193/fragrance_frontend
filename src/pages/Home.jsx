@@ -20,6 +20,7 @@ export default function Home() {
         scrollDuration={heroVideo.scrollDuration}
         background={heroVideo.background}
         ariaLabel={heroVideo.ariaLabel}
+        focusX={heroVideo.focusX}
         fit="cover"
         className="hero-scroll-stage"
       >
@@ -60,12 +61,13 @@ export default function Home() {
         scrollDuration={storyVideo.scrollDuration}
         background={storyVideo.background}
         ariaLabel={storyVideo.ariaLabel}
+        focusX={storyVideo.focusX}
         fit="cover"
         className="story-scroll-stage"
       >
         <section className="story-panel story-video-content">
           <div className="story-image">
-            <span className="story-caption">The garden, Grasse · early summer</span>
+            <span className="story-caption">The atelier, Grasse</span>
           </div>
           <div className="story-copy">
             <p className="eyebrow" data-reveal>A slower kind of luxury</p>
