@@ -30,7 +30,7 @@ export default function Footer() {
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Maison Olfactive</span>
         <span>Composed with care in Grasse, France</span>
-        <span>Privacy · Terms</span>
+        <span>Demo project by Faisal. Not a real store.</span>
       </div>
     </footer>
   )
