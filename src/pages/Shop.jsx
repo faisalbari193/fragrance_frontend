@@ -6,14 +6,12 @@ import { products, categories } from '../data/products'
 
 export default function Shop() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialCategory = searchParams.get('category') || 'All fragrances'
-  const [category, setCategory] = useState(initialCategory)
+  const category = searchParams.get('category') || 'All fragrances'
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('featured')
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   function chooseCategory(value) {
-    setCategory(value)
     const next = new URLSearchParams(searchParams)
     value === 'All fragrances' ? next.delete('category') : next.set('category', value)
     setSearchParams(next, { replace: true })
@@ -40,7 +38,7 @@ export default function Shop() {
         <p>Compositions to return to, and new notes to discover.</p>
       </div>
       <div className="shop-controls">
-        <div className="shop-result-count">{filteredProducts.length} fragrances</div>
+        <div className="shop-result-count">{filteredProducts.length} {filteredProducts.length === 1 ? 'fragrance' : 'fragrances'}</div>
         <div className="shop-tools">
           <label className="search-field">
             <Search size={17} />

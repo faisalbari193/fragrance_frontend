@@ -7,21 +7,24 @@ import QuantitySelector from '../components/QuantitySelector'
 import ProductGrid from '../components/ProductGrid'
 import SectionHeading from '../components/SectionHeading'
 
+// The key resets image, size and quantity when moving from one product to another.
 export default function ProductDetails() {
   const { productId } = useParams()
+  return <ProductView key={productId} productId={productId} />
+}
+
+function ProductView({ productId }) {
   const product = products.find((item) => item.id === productId)
   const { addToCart } = useCart()
   const [size, setSize] = useState(product?.sizes[1] || product?.sizes[0] || '')
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
-  const [activeImage, setActiveImage] = useState(product?.image)
 
   if (!product) {
     return <div className="not-found"><p className="eyebrow">A scent has gone missing</p><h1>We can’t find that fragrance.</h1><Link to="/shop" className="button button-dark">Browse the collection</Link></div>
   }
 
   const related = products.filter((item) => item.id !== product.id && (item.family === product.family || item.category === product.category)).slice(0, 4)
-  const gallery = [product.image, ...products.filter((item) => item.id !== product.id).slice(0, 3).map((item) => item.image)]
 
   function handleAdd() {
     addToCart(product, size, quantity)
@@ -34,19 +37,12 @@ export default function ProductDetails() {
       <Link to="/shop" className="back-link"><ArrowLeft size={15} /> Back to the collection</Link>
       <div className="detail-layout">
         <div className="detail-gallery">
-          <div className="detail-main-image"><img src={activeImage || product.image} alt={`${product.name} perfume`} /></div>
-          <div className="detail-thumbnails" aria-label="Product gallery">
-            {gallery.map((image, index) => (
-              <button key={`${image}-${index}`} onClick={() => setActiveImage(image)} className={activeImage === image ? 'thumbnail-active' : ''} aria-label={`View product image ${index + 1}`}>
-                <img src={image} alt="" />
-              </button>
-            ))}
-          </div>
+          <div className="detail-main-image"><img src={product.image} alt={`${product.name} perfume`} /></div>
         </div>
         <div className="detail-info">
           <p className="eyebrow">{product.brand} · {product.family}</p>
           <h1>{product.name}</h1>
-          <div className="detail-rating"><span><Star size={14} fill="currentColor" /> {product.rating}</span><a href="#reviews">{product.reviewCount} reviews</a></div>
+          <div className="detail-rating"><span><Star size={14} fill="currentColor" /> {product.rating}</span><span className="detail-review-count">{product.reviewCount} reviews</span></div>
           <p className="detail-price">${product.price}{product.originalPrice && <del>${product.originalPrice}</del>}</p>
           <p className="detail-description">{product.description}</p>
           <div className="size-selector">
