@@ -91,7 +91,7 @@ export default function Home() {
       <section className="testimonial-section">
         <div className="testimonial-mark">“</div>
         <blockquote>“It feels less like wearing a perfume, more like finding a version of yourself you hadn’t met yet.”</blockquote>
-        <div className="testimonial-credit"><span>Anna M.</span><span>Verified customer · Santal Atelier</span></div>
+        <div className="testimonial-credit"><span>Sample review</span><span>Santal Atelier</span></div>
       </section>
       <Newsletter />
     </>
